@@ -14,7 +14,8 @@ jobs:
 # ────────────────────────────────────────────────────────────────────
   pre-check:
     name: Detect new version
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}   # gate #1
+    # gate #1; only the public repo releases, not its -staging mirror
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.repository == 'WecoAI/weco-cli' }}
     runs-on: ubuntu-latest
     outputs:
       release_needed: ${{ steps.version_diff.outputs.release_needed }}
@@ -25,32 +26,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref:          ${{ github.event.workflow_run.head_sha }}
-          fetch-depth:  0        # we need history to read the previous commit
 
       - name: Compare versions
         id: version_diff
         shell: bash
         # gate #2 happens here → sets release_needed=true/false
+        # Compares against PyPI rather than the previous commit: one push can
+        # carry several commits, and the version bump need not be the last.
         run: |
-          # version in current pyproject.toml
+          PACKAGE=$(grep -Po '(?<=^name = ")[^"]+' pyproject.toml)
           NEW_VERSION=$(grep -Po '(?<=^version = ")[^"]+' pyproject.toml)
-          # version in the previous commit's pyproject.toml (if the file existed)
-          BASE_COMMIT=$(git rev-parse "$GITHUB_SHA"^)
-          if git cat-file -e "$BASE_COMMIT":pyproject.toml 2>/dev/null; then
-            OLD_VERSION=$(git show "$BASE_COMMIT":pyproject.toml \
-                          | grep -Po '(?<=^version = ")[^"]+' || true)
-          else
-            OLD_VERSION=""
-          fi
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 \
+                   "https://pypi.org/pypi/$PACKAGE/$NEW_VERSION/json")
 
-          echo "Previous version: $OLD_VERSION"
-          echo "Current  version: $NEW_VERSION"
+          echo "Current version: $NEW_VERSION (PyPI: HTTP $STATUS)"
 
-          if [[ "$NEW_VERSION" != "$OLD_VERSION" ]]; then
-            echo "release_needed=true"  >>"$GITHUB_OUTPUT"
-          else
-            echo "release_needed=false" >>"$GITHUB_OUTPUT"
-          fi
+          case "$STATUS" in
+            404) echo "release_needed=true"  >>"$GITHUB_OUTPUT" ;;
+            200) echo "release_needed=false" >>"$GITHUB_OUTPUT" ;;
+            *)   echo "::error::Unexpected PyPI response $STATUS"; exit 1 ;;
+          esac
           echo "version=$NEW_VERSION"   >>"$GITHUB_OUTPUT"
 
 # ────────────────────────────────────────────────────────────────────
