@@ -56,7 +56,7 @@ Homepage = "https://github.com/WecoAI/weco-cli"
 
 [project.optional-dependencies]
 langfuse = ["langfuse>=2.0.0"]
-dev = ["ruff", "build", "setuptools_scm", "pytest>=9.0.3", "pytest-asyncio>=1.3.0"]
+dev = ["ruff==0.11.0", "build", "setuptools_scm", "pytest>=9.0.3", "pytest-asyncio>=1.3.0"]
 
 [tool.setuptools.packages.find]
 include = ["weco*"]
