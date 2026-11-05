@@ -302,5 +302,7 @@ class WizardHandler(BaseHTTPRequestHandler):
 
         self.server.config_result.clear()
         self.server.config_result.update(body)
-        self.send_json({"ok": True})
+        # Set before responding so a client that sees "ok" sees the event too. run_wizard's
+        # shutdown() can't cut the response off: it blocks until this handler returns.
         self.server.done_event.set()
+        self.send_json({"ok": True})
