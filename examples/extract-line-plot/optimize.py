@@ -46,10 +46,10 @@ def _pricing_for_model(model_name: str) -> dict:
     per_million = {
         "gpt-5": {"in": 1.250, "in_cached": 0.125, "out": 10.000},
         "gpt-5-mini": {"in": 0.250, "in_cached": 0.025, "out": 2.000},
-        "gpt-5-nano": {"in": 0.050, "in_cached": 0.005, "out": 0.400},
+        "gpt-6-luna": {"in": 0.100, "in_cached": 0.010, "out": 0.500},
     }
-    if name.startswith("gpt-5-nano"):
-        chosen = per_million["gpt-5-nano"]
+    if name.startswith("gpt-6-luna"):
+        chosen = per_million["gpt-6-luna"]
     elif name.startswith("gpt-5-mini"):
         chosen = per_million["gpt-5-mini"]
     elif name.startswith("gpt-5"):
